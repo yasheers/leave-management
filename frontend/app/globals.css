@@ -10,6 +10,7 @@
   --primary-hover: #0b524e;
   --primary-soft: #e2f1ef;
   --error: #a61b1b;
+  --error-hover: #7f1414;
   --error-soft: #fdeeee;
   --success: #17633a;
   --success-soft: #e8f6ed;
@@ -210,6 +211,15 @@ a {
 
 .btn-ghost:hover:not(:disabled) {
   background: var(--bg);
+}
+
+.btn-danger {
+  color: #ffffff;
+  background: var(--error);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--error-hover);
 }
 
 .btn-block {
@@ -426,4 +436,23 @@ tbody tr:hover {
 
 .timeline p {
   margin: 0.25rem 0 0;
+}
+
+/* --- Manager review --- */
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.dialog {
+  width: min(480px, calc(100vw - 2rem));
+  padding: 1.5rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.dialog::backdrop {
+  background: rgb(27 42 51 / 50%);
 }

@@ -30,5 +30,6 @@ export function useApiData<T>(path: string) {
     };
   }, [path, attempt]);
 
-  return { data, error, retry: () => setAttempt((n) => n + 1) };
+  // setData lets a page show the updated object an action returned, without loading it again.
+  return { data, error, setData, retry: () => setAttempt((n) => n + 1) };
 }

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { AppShell } from "@/components/AppShell";
 import { LoadError } from "@/components/LoadError";
+import { BalanceCard } from "@/components/RequestSections";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
   type Balance,
@@ -23,26 +24,10 @@ function BalanceSummary() {
   if (!balance) return <p className="muted" role="status">Loading balance…</p>;
 
   return (
-    <section className="card" aria-labelledby="balance-heading">
-      <h2 id="balance-heading">Annual leave {balance.year}</h2>
-      <dl className="stats">
-        <div>
-          <dt>Remaining</dt>
-          <dd><strong>{balance.remaining}</strong> of {balance.allowance} days</dd>
-        </div>
-        <div>
-          <dt>Approved</dt>
-          <dd><strong>{balance.approved_days}</strong> days</dd>
-        </div>
-        <div>
-          <dt>Pending</dt>
-          <dd><strong>{balance.pending_days}</strong> days</dd>
-        </div>
-      </dl>
-      <p className="muted hint">
-        Leave starting in another year comes out of that year&apos;s allowance.
-      </p>
-    </section>
+    <BalanceCard
+      balance={balance}
+      hint="Leave starting in another year comes out of that year's allowance."
+    />
   );
 }
 

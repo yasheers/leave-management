@@ -38,6 +38,21 @@ export type Balance = {
   remaining: number;
 };
 
+/** A row in the manager's team list. */
+export type TeamRequest = LeaveRequest & {
+  employee_name: string;
+  employee_email: string;
+  decided_at: string | null;
+  updated_at: string;
+};
+
+/** What a manager gets for one request: also who asked, and their balance for that year. */
+export type ManagerRequestDetail = LeaveRequestDetail & {
+  employee_name: string;
+  employee_email: string;
+  employee_balance: Balance;
+};
+
 export const LEAVE_TYPE_LABELS: Record<LeaveType, string> = {
   ANNUAL: "Annual leave",
   UNPAID: "Unpaid leave",
@@ -51,6 +66,7 @@ export const STATUS_LABELS: Record<LeaveStatus, string> = {
 };
 
 export const REASON_MAX_LENGTH = 500; // R7
+export const COMMENT_MAX_LENGTH = 500; // R11
 
 export function pluralDays(days: number): string {
   return `${days} working ${days === 1 ? "day" : "days"}`;

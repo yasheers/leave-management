@@ -13,4 +13,7 @@ urlpatterns = [
     path(
         "leave-requests/<int:pk>", request_views.leave_request_detail, name="leave-request-detail"
     ),
+    path("leave-requests/<int:pk>/approve", request_views.approve, name="leave-request-approve"),
+    path("leave-requests/<int:pk>/reject", request_views.reject, name="leave-request-reject"),
+    path("team/leave-requests", request_views.team_leave_requests, name="team-leave-requests"),
 ]

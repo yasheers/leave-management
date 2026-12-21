@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from .models import LeaveRequest, LeaveRequestEvent, User, count_working_days
+from .services import annual_balance
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -106,3 +107,59 @@ class LeaveRequestDetailSerializer(LeaveRequestSerializer):
 
     def get_decided_by_name(self, leave_request) -> str | None:
         return str(leave_request.decided_by) if leave_request.decided_by else None
+
+
+class TeamRequestSerializer(LeaveRequestSerializer):
+    """One row in a manager's list: also says whose request it is."""
+
+    employee_name = serializers.SerializerMethodField()
+    employee_email = serializers.EmailField(source="employee.email", read_only=True)
+
+    class Meta(LeaveRequestSerializer.Meta):
+        fields = [
+            *LeaveRequestSerializer.Meta.fields,
+            "employee_name",
+            "employee_email",
+            "decided_at",
+            "updated_at",
+        ]
+        read_only_fields = fields
+
+    def get_employee_name(self, leave_request) -> str:
+        return str(leave_request.employee)
+
+
+class ManagerRequestDetailSerializer(LeaveRequestDetailSerializer):
+    """What a manager needs to decide: the request, who asked, and their balance."""
+
+    employee_name = serializers.SerializerMethodField()
+    employee_email = serializers.EmailField(source="employee.email", read_only=True)
+    employee_balance = serializers.SerializerMethodField()
+
+    class Meta(LeaveRequestDetailSerializer.Meta):
+        fields = [
+            *LeaveRequestDetailSerializer.Meta.fields,
+            "employee_name",
+            "employee_email",
+            "employee_balance",
+        ]
+        read_only_fields = fields
+
+    def get_employee_name(self, leave_request) -> str:
+        return str(leave_request.employee)
+
+    def get_employee_balance(self, leave_request) -> dict:
+        # Balances are per calendar year (Q5), so use the year this leave starts in.
+        return annual_balance(leave_request.employee, leave_request.start_date.year)
+
+
+class ApproveSerializer(serializers.Serializer):
+    comment = serializers.CharField(required=False, allow_blank=True, default="", max_length=500)
+
+
+class RejectSerializer(serializers.Serializer):
+    # R11: 1-500 characters. DRF trims spaces first, so a comment of only spaces is "blank".
+    _missing = "Please give a reason, so the employee understands the decision."
+    comment = serializers.CharField(
+        max_length=500, error_messages={"required": _missing, "blank": _missing}
+    )
