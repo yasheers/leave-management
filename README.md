@@ -363,4 +363,4 @@ _Updated at the end of delivery._
 | 2026-12-21 | #2–#5 implementation, testing and commits | _to be completed_ |
 | 2026-12-21 | #6 employee requests and #7 manager review, including manual checks | ~2 h |
 
-**AI tools:** Claude (chat) for planning, issue breakdown, the Docker skeleton, data model and seed (tested against PostgreSQL before use), and per-issue prompts; Claude Code in VS Code for implementing #5 onward and running tests and curl checks. **My checks:** reviewed each diff before accepting, ran Docker and the test suite locally, carried out the manual browser checks above, and made every commit.
+**AI tools:** Claude (chat) for planning, issue breakdown, the Docker skeleton, data model and seed (tested against PostgreSQL before use), and per-issue prompts; Claude Code in VS Code for implementing #5 onward and running tests and curl checks. **My checks:** reviewed each diff before accepting, ran Docker and the test suite locally, carried out the manual browser checks above, and made every commit.stea
