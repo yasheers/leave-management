@@ -15,5 +15,6 @@ urlpatterns = [
     ),
     path("leave-requests/<int:pk>/approve", request_views.approve, name="leave-request-approve"),
     path("leave-requests/<int:pk>/reject", request_views.reject, name="leave-request-reject"),
+    path("leave-requests/<int:pk>/cancel", request_views.cancel, name="leave-request-cancel"),
     path("team/leave-requests", request_views.team_leave_requests, name="team-leave-requests"),
 ]

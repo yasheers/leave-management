@@ -5,7 +5,7 @@ rolled back afterwards, so an approval in one cell cannot change what the next c
 """
 
 import json
-from datetime import date
+from datetime import date, timedelta
 
 from django.db import transaction
 from django.test import TestCase
@@ -94,10 +94,11 @@ class AccessMatrixTests(TestCase):
 
     def cases(self):
         """(route name, method, path, body, expected codes). One row per endpoint and action."""
+        # The week after the existing requests, so it doesn't overlap them (R5).
         new_request = {
             "leave_type": "ANNUAL",
-            "start_date": MONDAY.isoformat(),
-            "end_date": WEDNESDAY.isoformat(),
+            "start_date": (MONDAY + timedelta(days=7)).isoformat(),
+            "end_date": (WEDNESDAY + timedelta(days=7)).isoformat(),
         }
         alice_url = f"/api/leave-requests/{self.alice_request.id}"
         chloe_url = f"/api/leave-requests/{self.chloe_request.id}"
@@ -107,6 +108,9 @@ class AccessMatrixTests(TestCase):
         view_chloe = expect(403, 404, 404, 200, 404, 200)
         decide_alice = expect(403, 403, 404, 404, 200, 404)
         decide_chloe = expect(403, 404, 404, 403, 404, 200)
+        # R9: only the owner cancels. Their manager can see it (403); anyone else gets 404.
+        cancel_alice = expect(403, 200, 404, 404, 403, 404)
+        cancel_chloe = expect(403, 404, 404, 200, 404, 403)
         managers_only = expect(403, 403, 403, 403, 200, 200)
         wrong_password = {"email": "alice@example.test", "password": "wrong"}
 
@@ -133,6 +137,8 @@ class AccessMatrixTests(TestCase):
              decide_alice),
             ("leave-request-reject", "POST", f"{chloe_url}/reject", {"comment": "No"},
              decide_chloe),
+            ("leave-request-cancel", "POST", f"{alice_url}/cancel", None, cancel_alice),
+            ("leave-request-cancel", "POST", f"{chloe_url}/cancel", None, cancel_chloe),
             ("team-leave-requests", "GET", "/api/team/leave-requests?status=pending", None,
              managers_only),
             ("team-leave-requests", "GET", "/api/team/leave-requests?status=decided", None,
@@ -189,8 +195,9 @@ class AccessMatrixTests(TestCase):
     def test_identity_and_status_in_create_body_are_ignored(self):  # A6
         body = {
             "leave_type": "ANNUAL",
-            "start_date": MONDAY.isoformat(),
-            "end_date": WEDNESDAY.isoformat(),
+            # The following week, so it doesn't overlap Alice's existing request (R5).
+            "start_date": (MONDAY + timedelta(days=7)).isoformat(),
+            "end_date": (WEDNESDAY + timedelta(days=7)).isoformat(),
             "employee": self.chloe.id,
             "status": "APPROVED",
             "working_days": 1,

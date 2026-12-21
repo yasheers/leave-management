@@ -120,7 +120,8 @@ class CreateRequestTests(LeaveRequestTestCase):
 class ViewRequestTests(LeaveRequestTestCase):
     def test_list_shows_only_own_requests_newest_first(self):  # A2
         first = self.make_request(self.eve)
-        second = self.make_request(self.eve)
+        week = timedelta(days=7)
+        second = self.make_request(self.eve, start=MONDAY + week, end=WEDNESDAY + week)
         self.make_request(self.other)
         response = self.client.get(URL)
         self.assertEqual(response.status_code, 200)

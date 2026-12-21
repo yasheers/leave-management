@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { type DecisionAction, DecisionDialog } from "@/components/DecisionDialog";
 import { LoadError } from "@/components/LoadError";
+import { type Notice, NoticeBanner } from "@/components/NoticeBanner";
 import {
   BalanceCard,
   RequestDecision,
@@ -14,8 +15,6 @@ import {
 } from "@/components/RequestSections";
 import { type ManagerRequestDetail, STATUS_LABELS } from "@/lib/leave";
 import { useApiData } from "@/lib/useApiData";
-
-type Notice = { kind: "success" | "error"; text: string };
 
 function balanceHint(request: ManagerRequestDetail): string {
   if (request.leave_type === "UNPAID") return "Unpaid leave doesn't use this allowance.";
@@ -32,12 +31,6 @@ function ReviewDetail({ id }: { id: string }) {
   } = useApiData<ManagerRequestDetail>(`/leave-requests/${id}`);
   const [openDialog, setOpenDialog] = useState<DecisionAction | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const noticeRef = useRef<HTMLDivElement>(null);
-
-  // After a decision the Approve/Reject buttons are gone, so move keyboard focus to the result.
-  useEffect(() => {
-    if (notice) noticeRef.current?.focus();
-  }, [notice]);
 
   function handleDecided(updated: ManagerRequestDetail) {
     setOpenDialog(null);
@@ -48,10 +41,11 @@ function ReviewDetail({ id }: { id: string }) {
     });
   }
 
+  // 409: already decided elsewhere, or approving would go over the allowance (R12).
   function handleConflict(message: string) {
     setOpenDialog(null);
     setNotice({ kind: "error", text: message });
-    retry(); // load the decision that was already made
+    retry(); // show the request as it is now
   }
 
   function renderRequest() {
@@ -101,14 +95,9 @@ function ReviewDetail({ id }: { id: string }) {
   return (
     <>
       {notice && (
-        <div
-          ref={noticeRef}
-          tabIndex={-1} // focusable from code, but not a Tab stop
-          role={notice.kind === "error" ? "alert" : "status"}
-          className={`alert alert-${notice.kind}`}
-        >
-          {notice.text} <Link href="/review">Back to the queue</Link>
-        </div>
+        <NoticeBanner notice={notice}>
+          <Link href="/review">Back to the queue</Link>
+        </NoticeBanner>
       )}
       {renderRequest()}
     </>
