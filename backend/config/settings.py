@@ -93,6 +93,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Custom user: sign in with email, plus role / manager / allowance fields.
+AUTH_USER_MODEL = "core.User"
+
 # API URLs are defined without trailing slashes (Next.js strips them when proxying).
 APPEND_SLASH = False
 
