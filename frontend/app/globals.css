@@ -13,6 +13,10 @@
   --error-soft: #fdeeee;
   --success: #17633a;
   --success-soft: #e8f6ed;
+  --warning: #855000;
+  --warning-soft: #fdf3dc;
+  --neutral: #4b5963;
+  --neutral-soft: #eceff1;
   --radius: 8px;
   --shadow: 0 1px 3px rgb(27 42 51 / 10%);
 }
@@ -35,6 +39,15 @@ h1 {
   margin: 0 0 1.25rem;
   font-size: 1.5rem;
   line-height: 1.25;
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+}
+
+a {
+  color: var(--primary);
 }
 
 /* Clear outline for keyboard users on every interactive element. */
@@ -92,7 +105,7 @@ h1 {
   color: var(--text);
 }
 
-.nav-link[aria-current="page"] {
+.nav-link[aria-current] {
   color: var(--primary);
   background: var(--primary-soft);
 }
@@ -165,6 +178,8 @@ h1 {
 
 /* --- Buttons --- */
 .btn {
+  display: inline-block;
+  text-decoration: none;
   padding: 0.5rem 1rem;
   font: inherit;
   font-weight: 600;
@@ -218,4 +233,197 @@ h1 {
 .alert-success {
   color: var(--success);
   background: var(--success-soft);
+}
+
+/* --- Form extras --- */
+.form-card {
+  max-width: 560px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0 1rem;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field [aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+}
+
+.field-error {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--error);
+}
+
+.preview {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* --- Content layout --- */
+.stack {
+  display: grid;
+  gap: 1.25rem;
+  /* Lets wide children (tables) scroll instead of stretching the page. */
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stack > .alert {
+  margin: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Text typed by people: keep their line breaks and wrap long words. */
+.user-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* --- Balance summary --- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.stats dt {
+  color: var(--text-muted);
+}
+
+.stats dd {
+  margin: 0;
+}
+
+.stats strong {
+  font-size: 1.5rem;
+}
+
+/* --- Tables --- */
+.table-wrap {
+  padding: 0;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+tbody tr {
+  position: relative; /* anchor for .row-link::after */
+  border-top: 1px solid var(--border);
+}
+
+tbody tr:hover {
+  background: var(--bg);
+}
+
+/* Makes the whole row clickable through its one link. */
+.row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* --- Status badges --- */
+.badge {
+  display: inline-block;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.badge-pending {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.badge-approved {
+  color: var(--success);
+  background: var(--success-soft);
+}
+
+.badge-rejected {
+  color: var(--error);
+  background: var(--error-soft);
+}
+
+.badge-cancelled {
+  color: var(--neutral);
+  background: var(--neutral-soft);
+}
+
+/* --- Request detail --- */
+.details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+}
+
+.details dt {
+  color: var(--text-muted);
+}
+
+.details dd {
+  margin: 0;
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline li {
+  padding: 0 0 1rem 1rem;
+  border-left: 2px solid var(--border);
+}
+
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+
+.timeline p {
+  margin: 0.25rem 0 0;
 }

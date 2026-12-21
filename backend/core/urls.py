@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import auth_views, views
+from . import auth_views, request_views, views
 
 urlpatterns = [
     path("health", views.health, name="health"),
@@ -8,4 +8,9 @@ urlpatterns = [
     path("auth/login", auth_views.login_view, name="auth-login"),
     path("auth/logout", auth_views.logout_view, name="auth-logout"),
     path("auth/me", auth_views.me, name="auth-me"),
+    path("me/balance", request_views.my_balance, name="my-balance"),
+    path("leave-requests", request_views.leave_requests, name="leave-requests"),
+    path(
+        "leave-requests/<int:pk>", request_views.leave_request_detail, name="leave-request-detail"
+    ),
 ]

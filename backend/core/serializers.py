@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import User
+from .models import LeaveRequest, LeaveRequestEvent, User, count_working_days
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -34,3 +34,75 @@ class LoginSerializer(serializers.Serializer):
     email = serializers.EmailField()
     # Spaces can be a real part of a password, so they must not be trimmed.
     password = serializers.CharField(trim_whitespace=False)
+
+
+class LeaveRequestCreateSerializer(serializers.ModelSerializer):
+    """Validates a new request. Any other submitted field (status, working_days...) is ignored."""
+
+    class Meta:
+        model = LeaveRequest
+        # R7: "reason" is optional with a 500 character limit, both taken from the model field.
+        fields = ["leave_type", "start_date", "end_date", "reason"]
+
+    def validate(self, data):
+        # R1: the end date cannot be before the start date.
+        if data["end_date"] < data["start_date"]:
+            raise serializers.ValidationError(
+                {"end_date": ["End date must be on or after the start date."]}
+            )
+        # R4: at least one working day.
+        if count_working_days(data["start_date"], data["end_date"]) == 0:
+            raise serializers.ValidationError(
+                {"end_date": ["These dates only cover a weekend. Include at least one weekday."]}
+            )
+        return data
+
+
+class LeaveRequestSerializer(serializers.ModelSerializer):
+    """One row in a list of requests."""
+
+    class Meta:
+        model = LeaveRequest
+        fields = [
+            "id",
+            "leave_type",
+            "start_date",
+            "end_date",
+            "working_days",
+            "status",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+
+class LeaveRequestEventSerializer(serializers.ModelSerializer):
+    actor_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = LeaveRequestEvent
+        fields = ["id", "actor_name", "from_status", "to_status", "comment", "created_at"]
+        read_only_fields = fields
+
+    def get_actor_name(self, event) -> str:
+        return str(event.actor)
+
+
+class LeaveRequestDetailSerializer(LeaveRequestSerializer):
+    """A single request with its decision and full history (R13)."""
+
+    decided_by_name = serializers.SerializerMethodField()
+    events = LeaveRequestEventSerializer(many=True, read_only=True)
+
+    class Meta(LeaveRequestSerializer.Meta):
+        fields = [
+            *LeaveRequestSerializer.Meta.fields,
+            "reason",
+            "decided_by_name",
+            "decided_at",
+            "decision_comment",
+            "events",
+        ]
+        read_only_fields = fields
+
+    def get_decided_by_name(self, leave_request) -> str | None:
+        return str(leave_request.decided_by) if leave_request.decided_by else None

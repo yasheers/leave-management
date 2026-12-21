@@ -81,7 +81,14 @@ export function AppShell({ role, title, children }: AppShellProps) {
               key={link.href}
               href={link.href}
               className="nav-link"
-              aria-current={pathname === link.href ? "page" : undefined}
+              // "page" on the page itself, "true" on pages below it such as /requests/new.
+              aria-current={
+                pathname === link.href
+                  ? "page"
+                  : pathname.startsWith(`${link.href}/`)
+                    ? "true"
+                    : undefined
+              }
             >
               {link.label}
             </Link>
