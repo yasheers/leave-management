@@ -22,6 +22,7 @@ from .serializers import (
 )
 from .services import (
     annual_balance,
+    cancel_leave_request,
     create_leave_request,
     decide_leave_request,
     visible_requests,
@@ -59,7 +60,23 @@ def _create(request):
 
 @api_view(["GET"])
 def my_balance(request):
-    return Response(annual_balance(request.user, timezone.localdate().year))
+    """?year=YYYY: this year (default) or next year, the only years people can book (R2, R3)."""
+    this_year = timezone.localdate().year
+    year = request.query_params.get("year", str(this_year))
+    if year not in (str(this_year), str(this_year + 1)):
+        raise ValidationError({"year": [f"Choose {this_year} or {this_year + 1}."]})
+    return Response(annual_balance(request.user, int(year)))
+
+
+@api_view(["POST"])
+def cancel(request, pk):
+    # A4: 404 if the user can't see the request at all.
+    leave_request = get_object_or_404(visible_requests(request.user), pk=pk)
+    # R9: only the owner may cancel. Their manager can see it, but gets 403.
+    if leave_request.employee_id != request.user.id:
+        raise PermissionDenied("Only the employee who made this request can cancel it.")
+    cancel_leave_request(pk, employee=request.user)  # raises 409 if no longer pending
+    return _detail_response(request.user, pk)
 
 
 # --- Employee and manager ---

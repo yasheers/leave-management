@@ -83,21 +83,27 @@ export function BalanceCard({ balance, hint }: { balance: Balance; hint: string 
   return (
     <section className="card" aria-labelledby="balance-heading">
       <h2 id="balance-heading">Annual leave {balance.year}</h2>
-      <dl className="stats">
-        <div>
-          <dt>Remaining</dt>
-          <dd><strong>{balance.remaining}</strong> of {balance.allowance} days</dd>
-        </div>
-        <div>
-          <dt>Approved</dt>
-          <dd><strong>{balance.approved_days}</strong> days</dd>
-        </div>
-        <div>
-          <dt>Pending</dt>
-          <dd><strong>{balance.pending_days}</strong> days</dd>
-        </div>
-      </dl>
+      <BalanceStats balance={balance} />
       <p className="muted hint">{hint}</p>
     </section>
+  );
+}
+
+export function BalanceStats({ balance }: { balance: Balance }) {
+  return (
+    <dl className="stats">
+      <div>
+        <dt>Remaining</dt>
+        <dd><strong>{balance.remaining}</strong> of {balance.allowance} days</dd>
+      </div>
+      <div>
+        <dt>Approved</dt>
+        <dd><strong>{balance.approved_days}</strong> days</dd>
+      </div>
+      <div>
+        <dt>Pending</dt>
+        <dd><strong>{balance.pending_days}</strong> days</dd>
+      </div>
+    </dl>
   );
 }

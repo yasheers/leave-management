@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import LeaveRequest, LeaveRequestEvent, User, count_working_days
+from .models import LeaveRequest, LeaveRequestEvent, User
 from .services import annual_balance
 
 
@@ -38,25 +38,15 @@ class LoginSerializer(serializers.Serializer):
 
 
 class LeaveRequestCreateSerializer(serializers.ModelSerializer):
-    """Validates a new request. Any other submitted field (status, working_days...) is ignored."""
+    """Checks the shape of a new request. The business rules (R1–R6) are in services.py.
+
+    Any other submitted field (status, working_days, employee...) is ignored (A6).
+    """
 
     class Meta:
         model = LeaveRequest
         # R7: "reason" is optional with a 500 character limit, both taken from the model field.
         fields = ["leave_type", "start_date", "end_date", "reason"]
-
-    def validate(self, data):
-        # R1: the end date cannot be before the start date.
-        if data["end_date"] < data["start_date"]:
-            raise serializers.ValidationError(
-                {"end_date": ["End date must be on or after the start date."]}
-            )
-        # R4: at least one working day.
-        if count_working_days(data["start_date"], data["end_date"]) == 0:
-            raise serializers.ValidationError(
-                {"end_date": ["These dates only cover a weekend. Include at least one weekday."]}
-            )
-        return data
 
 
 class LeaveRequestSerializer(serializers.ModelSerializer):

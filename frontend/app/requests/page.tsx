@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { LoadError } from "@/components/LoadError";
-import { BalanceCard } from "@/components/RequestSections";
+import { BalanceStats } from "@/components/RequestSections";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
   type Balance,
@@ -17,17 +17,40 @@ import {
 } from "@/lib/leave";
 import { useApiData } from "@/lib/useApiData";
 
+/** Balance for this year or next year: the only years leave can be booked for (R2, R3). */
 function BalanceSummary() {
-  const { data: balance, error, retry } = useApiData<Balance>("/me/balance");
-
-  if (error) return <LoadError message={error.message} onRetry={retry} />;
-  if (!balance) return <p className="muted" role="status">Loading balance…</p>;
+  const thisYear = new Date().getFullYear();
+  const [year, setYear] = useState(thisYear);
+  const { data: balance, error, retry } = useApiData<Balance>(`/me/balance?year=${year}`);
 
   return (
-    <BalanceCard
-      balance={balance}
-      hint="Leave starting in another year comes out of that year's allowance."
-    />
+    <section className="card" aria-labelledby="balance-heading">
+      <div className="card-header">
+        <h2 id="balance-heading">Annual leave {year}</h2>
+        {/* Kept on screen while loading, so keyboard focus stays on the chosen year. */}
+        <div className="year-switch" role="group" aria-label="Show balance for">
+          {[thisYear, thisYear + 1].map((option) => (
+            <button
+              key={option}
+              type="button"
+              className="btn btn-ghost"
+              aria-pressed={option === year}
+              onClick={() => setYear(option)}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+      </div>
+      {error && <LoadError message={error.message} onRetry={retry} />}
+      {!error && !balance && <p className="muted" role="status">Loading balance…</p>}
+      {balance && (
+        <>
+          <BalanceStats balance={balance} />
+          <p className="muted hint">Pending requests count until your manager decides.</p>
+        </>
+      )}
+    </section>
   );
 }
 

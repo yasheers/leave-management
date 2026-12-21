@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { api, ApiError } from "@/lib/api";
 import {
+  type Balance,
   countWorkingDays,
   LEAVE_TYPE_LABELS,
   type LeaveRequestDetail,
@@ -13,6 +14,7 @@ import {
   pluralDays,
   REASON_MAX_LENGTH,
 } from "@/lib/leave";
+import { useApiData } from "@/lib/useApiData";
 
 function previewText(startDate: string, endDate: string): string {
   if (!startDate || !endDate) return "Choose both dates to see the number of working days.";
@@ -20,6 +22,48 @@ function previewText(startDate: string, endDate: string): string {
   const days = countWorkingDays(startDate, endDate);
   if (days === 0) return "These dates only cover a weekend.";
   return `${pluralDays(days)} (weekends excluded). Confirmed when you submit.`;
+}
+
+/** Today as "YYYY-MM-DD" in the browser's time zone, for the date picker's earliest day. */
+function todayIso(): string {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
+/**
+ * Remaining annual leave for the year the leave starts in, with a warning if this request needs
+ * more. Only a preview: the server checks the allowance again when the form is sent (R6).
+ */
+function BalancePreview({ leaveType, startDate, endDate }: {
+  leaveType: LeaveType;
+  startDate: string;
+  endDate: string;
+}) {
+  const thisYear = new Date().getFullYear();
+  const year = Number(startDate.slice(0, 4));
+  const canBook = year === thisYear || year === thisYear + 1; // the API only has these years
+  const { data: balance } = useApiData<Balance>(
+    leaveType === "ANNUAL" && canBook ? `/me/balance?year=${year}` : null,
+  );
+
+  if (leaveType === "UNPAID") return <p className="hint muted">Unpaid leave doesn&apos;t use your allowance.</p>;
+  if (!balance) return null;
+
+  const left = Math.max(balance.remaining, 0);
+  const needed = startDate && endDate >= startDate ? countWorkingDays(startDate, endDate) : 0;
+  return (
+    <>
+      <p className="hint muted">
+        You have {left} of {balance.allowance} days of annual leave left in {balance.year}.
+      </p>
+      {needed > left && (
+        <p className="alert alert-warning">
+          This needs {pluralDays(needed)}, which is more than you have left, so it will be refused.
+          Choose fewer days or unpaid leave.
+        </p>
+      )}
+    </>
+  );
 }
 
 function RequestForm() {
@@ -108,6 +152,7 @@ function RequestForm() {
             id="start_date"
             type="date"
             required
+            min={todayIso()} // R2: the picker starts at today; the server has the final say
             value={startDate}
             onChange={(event) => setStartDate(event.target.value)}
             {...errorProps("start_date")}
@@ -127,7 +172,12 @@ function RequestForm() {
           {errorMessage("end_date")}
         </div>
       </div>
-      <p className="preview" role="status">{previewText(startDate, endDate)}</p>
+      <div className="preview" role="status">
+        <p>{previewText(startDate, endDate)}</p>
+        {startDate && (
+          <BalancePreview leaveType={leaveType} startDate={startDate} endDate={endDate} />
+        )}
+      </div>
 
       <div className="field">
         <label htmlFor="reason">Reason (optional)</label>
