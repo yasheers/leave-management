@@ -100,6 +100,7 @@ AUTH_USER_MODEL = "core.User"
 APPEND_SLASH = False
 
 # Session cookie: HttpOnly by default; SameSite=Lax blocks cross-site POSTs.
+SESSION_COOKIE_AGE = 60 * 60 * 10  # 10 hours: one working day, then sign in again
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"

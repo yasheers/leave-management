@@ -1,33 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { homePathFor, useAuth } from "@/components/AuthProvider";
 
-type Health = { status: string; database: string };
-
+/** "/" has no content of its own: it sends people to sign in, or to their home page. */
 export default function Home() {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { user, loading } = useAuth();
+  const router = useRouter();
 
   useEffect(() => {
-    fetch("/api/health")
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`API responded ${res.status}`);
-        setHealth(await res.json());
-      })
-      .catch((err: Error) => setError(err.message));
-  }, []);
+    if (!loading) router.replace(user ? homePathFor(user) : "/login");
+  }, [user, loading, router]);
 
-  return (
-    <main className="container">
-      <h1>Leave Management</h1>
-      <p>Skeleton check: frontend → API → database.</p>
-      {error && <p role="alert" className="error">API unreachable: {error}</p>}
-      {!error && !health && <p>Checking API…</p>}
-      {health && (
-        <p className="ok">
-          API status: <strong>{health.status}</strong> · database: <strong>{health.database}</strong>
-        </p>
-      )}
-    </main>
-  );
+  return <main className="page-center muted" role="status">Loading…</main>;
 }

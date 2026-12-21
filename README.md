@@ -163,6 +163,7 @@ _Changes from the initial plan are listed here with date and reason._
 | 2026-12-20 | Rejection comment required | Employee must understand why | Clear outcome | API test: reject without comment → 400 |
 | 2026-12-20 | 404 for other users' requests | Avoids revealing data exists | Privacy between users | API tests A2–A4 |
 
+| 2026-12-21 | Django sessions (10-hour, HttpOnly, SameSite=Lax cookie) instead of browser-stored tokens; CSRF also enforced on login; one generic error for failed sign-ins | Page scripts cannot read the session cookie, and logout ends the session on the server. DRF skips CSRF for anonymous users, so login needs an explicit check. A generic error does not reveal which emails have accounts | Users stay signed in for a working day; a failed sign-in does not say whether the email or password was wrong | `core/test_auth.py` (7 tests); curl through the proxy: 403 before login, 200 after, 403 after logout |
 ---
 
 ## 3. Task tracking and evidence
