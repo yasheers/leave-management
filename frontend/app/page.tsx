@@ -13,5 +13,5 @@ export default function Home() {
     if (!loading) router.replace(user ? homePathFor(user) : "/login");
   }, [user, loading, router]);
 
-  return <main className="page-center muted" role="status">Loading…</main>;
+  return <main id="main" tabIndex={-1} className="page-center muted" role="status">Loading…</main>;
 }

@@ -57,8 +57,9 @@ export function AppShell({ role, title, children }: AppShellProps) {
 
   if (error) {
     return (
-      <main className="page-center">
-        <div className="card">
+      <main id="main" tabIndex={-1} className="page-center">
+        <div className="card auth-card">
+          <h1>We couldn&apos;t load LeaveDesk</h1>
           <p role="alert" className="alert alert-error">{error}</p>
           <button type="button" className="btn btn-primary" onClick={retry}>Try again</button>
         </div>
@@ -68,7 +69,7 @@ export function AppShell({ role, title, children }: AppShellProps) {
 
   // Also shown while a redirect is in progress, so the wrong page never flashes up.
   if (loading || !user || user.role !== role) {
-    return <main className="page-center muted" role="status">Loading…</main>;
+    return <main id="main" tabIndex={-1} className="page-center muted" role="status">Loading…</main>;
   }
 
   return (
@@ -102,7 +103,7 @@ export function AppShell({ role, title, children }: AppShellProps) {
           </button>
         </div>
       </header>
-      <main className="page">
+      <main id="main" tabIndex={-1} className="page">
         {signOutError && <p role="alert" className="alert alert-error">{signOutError}</p>}
         <h1>{title}</h1>
         {children}

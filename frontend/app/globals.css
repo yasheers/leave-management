@@ -206,7 +206,7 @@ a {
 .btn-ghost {
   color: var(--text);
   background: transparent;
-  border-color: var(--border);
+  border-color: var(--border-input); /* 3.2:1, so the button edge is visible (WCAG 1.4.11) */
 }
 
 .btn-ghost:hover:not(:disabled) {
@@ -499,4 +499,26 @@ tbody tr:hover {
   color: var(--primary);
   background: var(--primary-soft);
   border-color: var(--primary);
+}
+
+/* --- Skip link: hidden until it receives keyboard focus --- */
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  color: #ffffff;
+  background: var(--primary);
+  border-radius: var(--radius);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* <main> receives focus from the skip link; it is not a control, so no outline. */
+main:focus {
+  outline: none;
 }

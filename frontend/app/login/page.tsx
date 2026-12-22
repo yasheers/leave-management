@@ -51,13 +51,16 @@ function LoginForm() {
     }
   }
 
+  // Sign-in errors are about both fields together, so both point to the one message.
+  const errorProps = error ? { "aria-invalid": true, "aria-describedby": "login-error" } : {};
+
   if (loading || user) return <p className="muted" role="status">Loading…</p>;
 
   return (
     <div className="card auth-card">
       <p className="brand">LeaveDesk</p>
       <h1>Sign in</h1>
-      {error && <p role="alert" className="alert alert-error">{error}</p>}
+      {error && <p id="login-error" role="alert" className="alert alert-error">{error}</p>}
       <form onSubmit={handleSubmit}>
         <div className="field">
           <label htmlFor="email">Email</label>
@@ -66,6 +69,7 @@ function LoginForm() {
             type="email"
             autoComplete="username"
             required
+            {...errorProps}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
           />
@@ -77,6 +81,7 @@ function LoginForm() {
             type="password"
             autoComplete="current-password"
             required
+            {...errorProps}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
@@ -91,7 +96,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <main className="page-center">
+    <main id="main" tabIndex={-1} className="page-center">
       {/* useSearchParams needs Suspense because this page is pre-rendered at build time,
           when the query string is not known yet. */}
       <Suspense fallback={<p className="muted">Loading…</p>}>
