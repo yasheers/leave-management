@@ -2,9 +2,11 @@
 
 A web application where employees request time off, managers approve or reject requests, and employees can return later to see the saved outcome and its history.
 
-> **Status (2026-12-22):** in progress. **The core end-to-end workflow works and all business rules are enforced.** Done: #1–#9 (#9 delivered on branch `feature/leave-rules` via [pull request #22](https://github.com/yasheers/leave-management/pull/22)). In progress: test gap review (#10) and UX/accessibility polish (#11). Next: QA pass (#12), final README and clean-checkout check (#13). Sections 4–8 are updated at checkpoints during delivery.
+> **Status (22 Dec 2026): complete for submission.** An employee can request leave, their manager can approve or reject it, and the employee can return later to see the saved outcome and its history. All planned rules (§1.4) are enforced in the backend, 90 automated backend tests pass, the frontend type check and lint pass, and a clean clone following only §4 was verified. See §6 for the QA record and §7 for limitations.
 
-**Quick links:** [Task board](https://github.com/users/yasheers/projects/1) · [Issues](https://github.com/yasheers/leave-management/issues) · [Commit history](https://github.com/yasheers/leave-management/commits/main) · Pull request: [#22 — business rules (#9)](https://github.com/yasheers/leave-management/pull/22)
+**Quick links:** [Task board](https://github.com/users/yasheers/projects/1) · [Issues](https://github.com/yasheers/leave-management/issues) · [Commit history](https://github.com/yasheers/leave-management/commits/main) · [Pull request #22](https://github.com/yasheers/leave-management/pull/22) · [Final QA screenshots (PDF)](docs/evidence/2026-12-22-final-qa-screenshots.pdf)
+
+**Contents:** 1 Plan · 2 Decision log · 3 Tracking and evidence · 4 Setup guide · 5 Rules and access · 6 QA record · 7 Limitations · 8 Effort and AI use · 9 Framework choices and journey summary
 
 ---
 
@@ -159,6 +161,8 @@ _Changes made after the initial plan was committed. Section 1.1–1.9 above is u
 | 2026-12-21 | Balance year: after testing in December, a year switcher (this year / next year) for the employee balance is added to #9 | Seed and real requests made in December are often for January; showing only the current year confused the employee view |
 | 2026-12-22 | #8 delivered as an audit (one table-driven access test) rather than new code | #6 and #7 already scoped every query; the audit proved it and found no access bug |
 | 2026-12-22 | R1 and R4 moved from the serializer into the service layer with R2–R6 in #9 | All request rules in one place, so scripts and admin actions are checked the same way as the API |
+| 2026-12-22 | #10 also replaced the frontend lint setup (ESLint 10) and added `npm run check` | `next lint` no longer exists in Next.js 16, so the original lint script had never run (D7) |
+| 2026-12-22 | #12 included a fix to the demo seed (keep existing passwords) | The final restart check showed every restart signed users out (D9) |
 
 ---
 
@@ -185,6 +189,10 @@ _Changes made after the initial plan was committed. Section 1.1–1.9 above is u
 | 2026-12-21 | Every request query is scoped through one helper, `visible_requests()` (the owner, or the owner's manager) | List, detail and actions cannot disagree about who may see what (A2–A4) | Employees and managers only ever see what they are entitled to | `test_review.py`; Omar gets 404 on Alice's request |
 | 2026-12-21 | The first decision wins: the row is locked while deciding, and later attempts get 409 with the existing outcome | Two tabs or a double click must not overwrite a final decision (Q9, Q14) | The manager sees "This request has already been approved." and the page reloads the real status | `SimultaneousDecisionTests` (fails if the lock is removed); curl: second approval returns 409 |
 | 2026-12-21 | Managers see the employee's balance for the year the leave starts in, not the current year | Balances are per calendar year (Q5), and requests made in December are often for January | The manager decides using the allowance the leave will actually use | `ManagerDetailTests`; browser as Maya |
+| 2026-12-22 | ESLint 10 with Next's recommended rules, plus `npm run check` (type check + lint) | `next lint` was removed in Next.js 16, so the old script linted nothing and still passed | None directly; catches bugs and accessibility mistakes before review | `npm run check` passes locally and in a clean Node container; a sample file with mistakes is reported |
+| 2026-12-22 | Page titles are set by small server layouts, because the pages are client components | Client components can't export metadata; one layout per route is simple and visible | Each browser tab says where you are, e.g. "Review request · LeaveDesk" | Keyboard walk-through checked the title on every page |
+| 2026-12-22 | Skip link on every page, and focus moves to the result banner after each action | Keyboard and screen-reader users reach content quickly and hear outcomes | Faster, clearer keyboard use | Keyboard-only walk-through as all five demo users; Narrator check |
+| 2026-12-22 | Demo seed only resets a demo password if it no longer matches | Re-hashing on every start invalidated all sessions, so a restart signed everyone out (D9) | Restarting the stack keeps people signed in | Seed test; session survives `docker compose restart backend` |
 | 2026-12-22 | Access rules are verified by one table-driven test that every new endpoint must join | Shows every role × endpoint at a glance and fails loudly when a route is added without access rules | None directly; prevents data leaks between users and teams | `core/test_access_matrix.py`; confirmed it fails when access checks are deliberately broken |
 | 2026-12-22 | All request rules (R1–R6) are checked in one service function, not in the serializer | One place to read, test and explain; scripts and admin actions get the same checks as the API | Same clear message wherever a request comes from | `core/test_rules.py`; `ServiceLayerTests` calls the service directly |
 | 2026-12-22 | Creating a request locks the employee's row | Two submissions at the same moment could otherwise both pass the overlap and allowance checks | Employees can't double-book by submitting twice quickly | Code review; same locking pattern as Q14 |
@@ -199,19 +207,21 @@ _Changes made after the initial plan was committed. Section 1.1–1.9 above is u
 
 - **Task board:** [Leave Management delivery](https://github.com/users/yasheers/projects/1) — columns *Ideas / Not implemented*, *Todo*, *In progress*, *Done*. Ideas that were considered but not built are kept in the first column (#14–#21).
 - **Issues:** #1–#13 are the ordered delivery tasks (each with outcome, completion check and dependencies); #14–#21 are ideas.
-- **Initial plan evidence:** `docs/evidence/2026-12-21-initial-board.png` (board before implementation) and the commit history showing the plan committed before any code.
-- **Progress evidence:** further dated board screenshots in `docs/evidence/`.
+- **Initial plan evidence:** `docs/evidence/2026-12-21-initial-board.png` (board before implementation, ideas column filled) and the commit history showing the plan committed before any code.
+- **Progress evidence:** the board history on GitHub, the dated README checkpoint commits (decision log and QA updated during delivery), and the board screenshot in the final QA PDF.
+- **Final QA evidence:** [`docs/evidence/2026-12-22-final-qa-screenshots.pdf`](docs/evidence/2026-12-22-final-qa-screenshots.pdf) — 12 captioned screenshots of the full cross-role journey, the allowance rule, a second manager seeing nothing, the board, and the test run.
 - **Pull request:** [#22](https://github.com/yasheers/leave-management/pull/22) — issue #9 built on branch `feature/leave-rules`; description lists rules, defects fixed, tests and manual steps, with screenshots; self-reviewed with a line comment, then merged into `main`. `Closes #9` closed the issue and moved it to Done.
 
 ---
 
 ## 4. Setup guide
 
-> Verified on Windows 11 with Docker Desktop. A full clean-checkout check is done at the end of delivery (#13).
+> Verified on Windows 11 with Docker Desktop, including a clean-checkout check on 22 Dec 2026 (#12): a fresh clone of the public repository, following only this section.
 
 ### Prerequisites
 - **Docker Desktop** with Docker Compose v2 (tested with Docker 29.10, Compose 5.8). On Windows, WSL 2 must be enabled (`wsl --install` in an administrator PowerShell, then restart).
 - **Git**.
+- Docker Desktop must be running, and ports **3000** and **8000** must be free. If another copy of this app is running, stop it first with `docker compose down` in its folder.
 - Nothing else is needed locally — Python, Node.js and PostgreSQL run inside containers.
 
 ### Run
@@ -221,6 +231,8 @@ cd leave-management
 cp .env.example .env          # Windows PowerShell: copy .env.example .env
 docker compose up --build
 ```
+
+The first build downloads images and packages and takes a few minutes (about 1 minute on a machine that already has the images cached). The app is ready when the log shows `Starting Django on 0.0.0.0:8000...`. If you open the page a few seconds before that, it may show an error: refresh. `docker compose up` keeps the terminal busy; use a second terminal for the commands below, or add `-d` to run in the background.
 
 On every backend start these run **automatically**: database migrations, then the idempotent demo seed.
 
@@ -240,18 +252,33 @@ All use the password **`LeaveDemo!2026`**.
 | ben.employee@grubbs.test | Employee | Maya | 1 rejected (with comment) |
 | chloe.employee@grubbs.test | Employee | Omar | No requests (empty state) |
 
+Seeded requests are dated a few weeks after the day the database is first created, so they may fall in next year. Use the year switcher on **My requests** to see them in the balance.
+
 ### Stop, restart and reset
 | Action | Command | Data |
 |---|---|---|
 | Stop | `docker compose down` | **Kept** (PostgreSQL volume) |
 | Start again | `docker compose up` | Kept |
+| Restart only the backend | `docker compose restart backend` | Kept; users stay signed in |
 | Rebuild after code changes | `docker compose up --build` | Kept |
 | **Destructive reset** | `docker compose down -v` then `docker compose up --build` | **Deleted**, then re-seeded |
 
 ### Tests
+Run these while the stack is running (in a second terminal).
+
 ```bash
+# Backend (90 tests). The code is copied into the image, so rebuild after changing it.
+docker compose up --build -d backend
 docker compose exec backend python manage.py test core
+
+# Frontend type check and lint, in a throwaway Node container
+# (PowerShell and bash both accept "${PWD}/frontend:/app")
+docker run --rm -v "${PWD}/frontend:/app" -v /app/node_modules -w /app node:22-alpine sh -c "npm ci && npm run check"
+
+# Without Docker (Node 22 installed): cd frontend && npm ci && npm run check
 ```
+
+Nothing runs automatically except migrations and the demo seed on backend start; tests and checks are run by hand with the commands above.
 
 ---
 
@@ -375,7 +402,24 @@ _Executed checks so far. The full scenario table is completed in #12._
 | QA-56 | Any | ~200-year date range (API) | 400, not 500 | 400 (`test_huge_range_gives_400_not_500`) | Pass |
 | QA-57 | Phone width | Year switcher and form warning | No overlap | As expected | Pass |
 
-Backend automated tests at this checkpoint: **84 passing** (`docker compose exec backend python manage.py test core`).
+| QA-58 | Any page | Press Tab once, Enter, Tab | "Skip to main content" appears first; focus moves to the page content | As expected | Pass |
+| QA-59 | Signed in | Open `/nope` | "Page not found" page with link home; tab title "Page not found · LeaveDesk" | As expected | Pass |
+| QA-60 | Employee and manager | Check every page's tab title | Each ends "· LeaveDesk" | As expected (after fixing D8) | Pass |
+| QA-61 | Any page | Zoom to 200% | Readable and usable | As expected | Pass |
+| QA-62 | Wrong password entered | Narrator on, focus the email field | Error message is read out | As expected | Pass |
+| QA-63 | All five demo users | Keyboard-only walk-through of every screen | Submit, cancel, approve, decided tab, 404, empty states all possible by keyboard; focus starts correctly in dialogs and lands on result banners | As expected | Pass |
+| QA-64 | 375 px wide | Every screen and the dialog | No horizontal overflow | No overflow on any screen | Pass |
+| QA-65 | Colour tokens | Compute WCAG contrast from the actual values | Text ≥ 4.5:1; control borders ≥ 3:1 | Text lowest 5.12:1; outline-button border raised from 1.31:1 to 3.2:1 | Pass |
+| QA-66 | Frontend source | `npm run check` (type check + ESLint) | Passes; deliberate mistakes are reported | Passes locally and in a clean Node container | Pass |
+| QA-67 | Stack running | API smoke test through :3000: Alice creates → Maya approves → Alice sees outcome and history; reject without comment (400) then with (200); cancel (200) then again (409); Omar opens Alice's request (404); signed-out `/me` (403) | As listed | All as listed | Pass |
+| QA-68 | Requests exist | `docker compose down`, then `up` | Requests kept | Kept; users were signed out (D9) → fixed, then sessions kept | Pass |
+| QA-69 | Public repo, fresh folder | Clone and follow only §4 | Migrations and seed run; app and health URLs respond; demo user signs in; tests pass | All as expected; warm-cache build ~66 s | Pass |
+| QA-70 | Any data | `docker compose down -v`, then `up --build` | 5 demo users and 3 seeded requests restored | As expected | Pass |
+| QA-71 | Clean data | Full cross-role journey in the browser, screenshotted ([PDF](docs/evidence/2026-12-22-final-qa-screenshots.pdf)) | Alice submits, Maya approves one and rejects one with a comment, Alice sees both with history, Omar sees nothing | As expected | Pass |
+
+**Not tested:** other browsers than Chrome/Edge on Windows; macOS/Linux hosts; very slow networks beyond the dev-tools Slow 3G check; real email delivery (not built).
+
+Backend automated tests at submission: **90 passing** (`docker compose exec backend python manage.py test core`). Frontend: `npm run check` passing.
 
 ### Defects, fixes and retests
 
@@ -386,6 +430,10 @@ Backend automated tests at this checkpoint: **84 passing** (`docker compose exec
 | D3 | Project notes said only the frontend needs a rebuild; backend code is also copied into its image, so tests could run stale code | Notes updated: rebuild backend before running tests | Tests reflect latest code |
 | D4 | Employee balance showed the current year (2026) while the seeded requests are in January 2027, so Alice appeared to have used nothing | Year switcher (this year / next year) on My requests; `?year=` on the balance API (#9) | Retested: 2026 shows 20/20, 2027 shows 10 left — **Closed** |
 | D5 | A date range of roughly 125+ years overflows the `working_days` column and the API returns 500 | R3 (same calendar year) is checked before days are counted (#9) | Regression test returns 400 — **Closed** |
+| D7 | `npm run lint` had never worked: Next.js 16 removed `next lint`, so the script treated "lint" as a folder name and still exited successfully | ESLint 10 with Next's recommended rules, plus `typecheck` and `check` scripts (#10). It immediately found two real issues (state set at the start of effects, causing extra renders), both fixed | `npm run check` passes; a sample file with mistakes is reported — **Closed** |
+| D8 | Tab titles on New request and detail pages lost the " · LeaveDesk" suffix (a plain-string title in a parent layout stopped the site-wide template) | Title template repeated in the `/requests` and `/review` layouts (#11) | Every page title rechecked — **Closed** |
+| D9 | Restarting the backend signed every demo user out: the seed re-hashed demo passwords on each start, which invalidates existing sessions | Seed only resets a password that no longer matches (#12), with a test | Session survives `docker compose restart backend` — **Closed** |
+| D10 | The frontend starts about 4 seconds before Django; opening the page in that window shows the API error state | Accepted — documented in §4 ("refresh"); not worth a startup dependency for local review | — **Accepted** |
 | D6 | The cancel confirmation dialog first focused the destructive "Cancel request" button, so a stray Enter would cancel | Dialogs without fields now start on the safe button ("Keep request") (#9) | Browser recheck: focus starts on "Keep request" — **Closed** |
 
 ---
@@ -399,6 +447,13 @@ _Updated during delivery; final list in #13._
 - No sign-in rate limiting.
 - Managers cannot request their own leave (no second-level approver) — recorded as idea #20.
 - Rules apply to new requests and decisions; data created before a rule existed (or changed directly in the database) is not re-validated.
+- No email or in-app notifications; employees see outcomes when they return (idea #17).
+- Sick leave, half days and public holidays are not modelled (ideas #14–#16).
+- After navigating between pages, Next.js announces the new page title to screen readers but does not move keyboard focus into the new content.
+- Team tabs are links (`aria-current`) rather than the ARIA tabs pattern, so the tab is kept in the URL and Back/refresh work.
+- On phones, tables scroll sideways inside their card instead of turning into stacked cards (desktop-first, as the brief asks).
+- Accessibility was checked manually (keyboard, Narrator, computed contrast); no automated scanner was run.
+- In the first few seconds after start-up the frontend may answer before the API is ready (D10).
 - Employees cannot cancel leave once it is approved (Q10) — recorded as idea #18.
 - Django admin is reachable at http://localhost:8000/admin/ (staff only; no seeded user is staff).
 - Port 8000 is published, so the API can also be called directly without Next.js; the same session and CSRF rules apply.
@@ -407,15 +462,46 @@ _Updated during delivery; final list in #13._
 
 ## 8. Effort and AI use
 
-_Updated at the end of delivery._
-
 | Date | Work | Approx. time |
 |---|---|---|
 | 2026-12-20 | Brief analysis, plan, README §1, repository | ~2 h |
 | 2026-12-20/21 | Labels, 21 issues, project board | ~1.5 h |
 | 2026-12-21 | Docker/WSL installation and environment fixes | ~1 h |
-| 2026-12-21 | #2–#5 implementation, testing and commits | _to be completed_ |
+| 2026-12-21 | #2–#5 Docker skeleton, data model, seed, authentication | ~1–2 h |
 | 2026-12-21 | #6 employee requests and #7 manager review, including manual checks | ~2 h |
-| 2026-12-22 | #8 access audit, #9 business rules, pull request #22 and manual checks | _to be completed_ |
+| 2026-12-22 | #8 access audit, #9 business rules, pull request #22 and manual checks | ~1–2 h |
+| 2026-12-22 | #10 tests and lint, #11 UX and accessibility, manual checks | ~1–2 h |
+| 2026-12-22 | #12 final QA, clean-checkout check, screenshots; #13 README | ~1–1.5 h |
+| **Total** | | **≈ 11–14 h over about two days** |
 
-**AI tools:** Claude (chat) for planning, issue breakdown, the Docker skeleton, data model and seed (tested against PostgreSQL before use), and per-issue prompts; Claude Code in VS Code for implementing #5 onward and running tests and curl checks. **My checks:** reviewed each diff before accepting, ran Docker and the test suite locally, carried out the manual browser checks above, and made every commit.
+**AI tools and their contribution**
+- **Claude (chat):** read the brief with me and helped plan the approach; drafted the README plan (§1), the issue breakdown and the per-issue prompts; wrote the Docker skeleton, data model and seed (tested against a real PostgreSQL before I used them) and the project context file `CLAUDE.md`; kept a running log of results and compiled the README checkpoints and this final version from my reported results.
+- **Claude Code (VS Code):** implemented #5 onward from those prompts directly in the repository; ran the backend tests, frontend checks, curl API checks and scripted browser walk-throughs; deliberately broke code to prove key tests fail (access matrix, simultaneous decisions, double submission).
+
+**My checks and decisions**
+- Read each proposed change before accepting it, and asked for explanations where needed.
+- Ran Docker, the test suite and the checks locally; carried out every manual check listed in §6 myself (keyboard, two-window conflicts, screen reader, zoom, phone width) and took the final screenshots.
+- Made the product decisions (rules in §1.4, scope, what to defer to the ideas column, fixing D9 rather than documenting it), all commits, the branch, the pull request and its self-review.
+- Every result in §6 marked Pass was observed, either by me or in a recorded tool run; anything not checked is listed as not tested.
+
+---
+
+## 9. Framework choices and journey summary
+
+**Frameworks.** Next.js (React, TypeScript) for the frontend and Django + Django REST Framework for the API, with PostgreSQL — the company's own stack. Django gives password hashing, sessions, CSRF protection, migrations, an admin and a test runner out of the box, which let the two days go into product rules and verification rather than plumbing. The browser only talks to Next.js; Next.js proxies `/api/*` to Django, so the session cookie stays same-origin and HttpOnly.
+
+**Journey.**
+1. **Employee** signs in → sees remaining annual leave (this year / next year) and their requests → creates a request; the form previews working days and warns if it exceeds the allowance; the server enforces every rule with a clear message next to the field → can cancel while pending → returns later to see the status, the manager's comment and the full history.
+2. **Manager** signs in → sees their direct reports' pending requests, oldest first → opens one and sees the employee's balance for that year → approves (optional comment) or rejects (reason required) through a confirmation dialog → the decision is final; a second decision gets a clear "already decided" message.
+3. **Separation.** Employees only ever see their own requests; managers only their own team; anything else is "not found". Every endpoint × role is covered by the access-matrix test (§5).
+
+**What is working and verified, incomplete, or untested**
+| Area | State |
+|---|---|
+| Sign-in, sessions, role-based pages | Working, verified (tests + manual) |
+| Request, approve/reject, cancel, history | Working, verified end to end (tests, API smoke test, browser, screenshots) |
+| Rules R1–R13, A1–A6, simultaneous actions | Working, verified (90 backend tests) |
+| Docker setup from a clean clone | Working, verified (QA-69) |
+| Accessibility | Working for keyboard and Narrator on Chrome/Edge; no automated scan |
+| Notifications, sick leave, half days, holidays, managers' own leave | Not built (ideas column) |
+| Other browsers/OSes, production deployment | Untested / out of scope |
