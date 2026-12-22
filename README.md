@@ -284,7 +284,7 @@ Nothing runs automatically except migrations and the demo seed on backend start;
 
 ## 5. Product rules as implemented
 
-_Updated as rules ship. Rule IDs refer to section 1.4._
+_Rule IDs refer to section 1.4._
 
 | Rule | Status |
 |---|---|
@@ -339,7 +339,7 @@ Every cell is checked by `core/test_access_matrix.py` (each call rolled back so 
 
 ## 6. QA record
 
-_Executed checks so far. The full scenario table is completed in #12._
+_Every check below was executed (dates 21–22 Dec 2026). Evidence: automated test names, recorded API responses, and the [final QA screenshots](docs/evidence/2026-12-22-final-qa-screenshots.pdf)._
 
 | ID | Scenario / preconditions | Steps / test data | Expected result | Actual result | Status |
 |---|---|---|---|---|---|
@@ -385,7 +385,6 @@ _Executed checks so far. The full scenario table is completed in #12._
 | QA-40 | Maya on Decided tab | Open a request, press browser Back | Returns to the Decided tab | As expected | Pass |
 | QA-41 | Dialog open with a comment typed | `docker compose stop backend`, confirm; then start backend and retry | Error shown, comment kept; retry succeeds | As expected | Pass |
 | QA-42 | Phone width | Dialog and review tables | Usable, no overlap | As expected | Pass |
-
 | QA-43 | All endpoints, six users | Automated access matrix (`test_access_matrix.py`) | Exact status code per cell; no leaked names/emails | All cells pass; test fails when access code is deliberately broken (6 and 12 failures) | Pass |
 | QA-44 | Alice signed in | `?employee=<Chloe>` on list and balance; body with `employee`, `status`, `working_days`, `decided_by`, `role` on create | Ignored: own data only; saved as Alice, Pending, server-counted days | As expected | Pass |
 | QA-45 | Any signed-in user | `PATCH`/`PUT`/`DELETE` a request | 405 — requests can't be edited | 405 | Pass |
@@ -401,7 +400,6 @@ _Executed checks so far. The full scenario table is completed in #12._
 | QA-55 | Alice signed in | Switch balance year; submit 2 days in 2027 | 2027 pending +2, remaining −2; 2026 unchanged | As expected | Pass |
 | QA-56 | Any | ~200-year date range (API) | 400, not 500 | 400 (`test_huge_range_gives_400_not_500`) | Pass |
 | QA-57 | Phone width | Year switcher and form warning | No overlap | As expected | Pass |
-
 | QA-58 | Any page | Press Tab once, Enter, Tab | "Skip to main content" appears first; focus moves to the page content | As expected | Pass |
 | QA-59 | Signed in | Open `/nope` | "Page not found" page with link home; tab title "Page not found · LeaveDesk" | As expected | Pass |
 | QA-60 | Employee and manager | Check every page's tab title | Each ends "· LeaveDesk" | As expected (after fixing D8) | Pass |
@@ -430,17 +428,15 @@ Backend automated tests at submission: **90 passing** (`docker compose exec back
 | D3 | Project notes said only the frontend needs a rebuild; backend code is also copied into its image, so tests could run stale code | Notes updated: rebuild backend before running tests | Tests reflect latest code |
 | D4 | Employee balance showed the current year (2026) while the seeded requests are in January 2027, so Alice appeared to have used nothing | Year switcher (this year / next year) on My requests; `?year=` on the balance API (#9) | Retested: 2026 shows 20/20, 2027 shows 10 left — **Closed** |
 | D5 | A date range of roughly 125+ years overflows the `working_days` column and the API returns 500 | R3 (same calendar year) is checked before days are counted (#9) | Regression test returns 400 — **Closed** |
+| D6 | The cancel confirmation dialog first focused the destructive "Cancel request" button, so a stray Enter would cancel | Dialogs without fields now start on the safe button ("Keep request") (#9) | Browser recheck: focus starts on "Keep request" — **Closed** |
 | D7 | `npm run lint` had never worked: Next.js 16 removed `next lint`, so the script treated "lint" as a folder name and still exited successfully | ESLint 10 with Next's recommended rules, plus `typecheck` and `check` scripts (#10). It immediately found two real issues (state set at the start of effects, causing extra renders), both fixed | `npm run check` passes; a sample file with mistakes is reported — **Closed** |
 | D8 | Tab titles on New request and detail pages lost the " · LeaveDesk" suffix (a plain-string title in a parent layout stopped the site-wide template) | Title template repeated in the `/requests` and `/review` layouts (#11) | Every page title rechecked — **Closed** |
 | D9 | Restarting the backend signed every demo user out: the seed re-hashed demo passwords on each start, which invalidates existing sessions | Seed only resets a password that no longer matches (#12), with a test | Session survives `docker compose restart backend` — **Closed** |
 | D10 | The frontend starts about 4 seconds before Django; opening the page in that window shows the API error state | Accepted — documented in §4 ("refresh"); not worth a startup dependency for local review | — **Accepted** |
-| D6 | The cancel confirmation dialog first focused the destructive "Cancel request" button, so a stray Enter would cancel | Dialogs without fields now start on the safe button ("Keep request") (#9) | Browser recheck: focus starts on "Keep request" — **Closed** |
 
 ---
 
 ## 7. Limitations and known gaps
-
-_Updated during delivery; final list in #13._
 
 - Public holidays are not modelled; working days are Monday–Friday.
 - The backend runs Django's development server inside the container (suitable for local review, not production).
