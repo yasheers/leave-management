@@ -4,7 +4,8 @@ Repeatable sample data for local development and review.
     docker compose exec backend python manage.py seed_demo
 
 Safe to run any number of times:
-- Users are created or reset to the values below (including passwords).
+- Users are created or reset to the values below. A password is only reset if
+  it no longer matches DEMO_PASSWORD, so signed-in sessions survive a restart.
 - Sample leave requests are only added for a user who has no requests yet,
   so data created while testing is never overwritten or duplicated.
 
@@ -64,7 +65,7 @@ class Command(BaseCommand):
             self.stdout.write(f"  - {email}")
 
     def _upsert_user(self, email, first, last, role, manager):
-        user, _ = User.objects.update_or_create(
+        user, created = User.objects.update_or_create(
             email=email,
             defaults={
                 "first_name": first,
@@ -75,8 +76,12 @@ class Command(BaseCommand):
                 "is_active": True,
             },
         )
-        user.set_password(DEMO_PASSWORD)
-        user.save(update_fields=["password"])
+        # Only (re)set the password when needed. set_password makes a new hash
+        # every time, and Django ends sessions created with the old hash, so
+        # resetting it on every start would sign every demo user out.
+        if created or not user.check_password(DEMO_PASSWORD):
+            user.set_password(DEMO_PASSWORD)
+            user.save(update_fields=["password"])
         return user
 
     def _sample_requests(self, employees, managers):

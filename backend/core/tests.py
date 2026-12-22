@@ -41,6 +41,25 @@ class SeedDemoTests(TestCase):
         )
         self.assertTrue(maya.check_password("LeaveDemo!2026"))
 
+    def test_seeding_again_keeps_existing_sessions(self):
+        # The seed runs on every backend start; it must not sign people out.
+        call_command("seed_demo", stdout=StringIO())
+        self.client.force_login(User.objects.get(email="alice.employee@grubbs.test"))
+        self.assertEqual(self.client.get("/api/auth/me").status_code, 200)
+
+        call_command("seed_demo", stdout=StringIO())
+        self.assertEqual(self.client.get("/api/auth/me").status_code, 200)
+
+    def test_seeding_again_restores_a_changed_password(self):
+        call_command("seed_demo", stdout=StringIO())
+        alice = User.objects.get(email="alice.employee@grubbs.test")
+        alice.set_password("something-else")
+        alice.save()
+
+        call_command("seed_demo", stdout=StringIO())
+        alice.refresh_from_db()
+        self.assertTrue(alice.check_password("LeaveDemo!2026"))
+
 
 class HealthTests(TestCase):
     def test_public_and_reports_the_database(self):
