@@ -40,3 +40,10 @@ class SeedDemoTests(TestCase):
             {"alice.employee@grubbs.test", "ben.employee@grubbs.test"},
         )
         self.assertTrue(maya.check_password("LeaveDemo!2026"))
+
+
+class HealthTests(TestCase):
+    def test_public_and_reports_the_database(self):
+        response = self.client.get("/api/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"status": "ok", "database": "postgresql"})

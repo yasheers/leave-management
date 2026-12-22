@@ -4,8 +4,13 @@ from django.db import connection, transaction
 from django.test import TestCase, TransactionTestCase
 from rest_framework.test import APIClient
 
-from .models import LeaveRequestEvent, User
-from .services import RequestNotPending, create_leave_request, decide_leave_request
+from .models import LeaveRequest, LeaveRequestEvent, User
+from .services import (
+    RequestNotPending,
+    cancel_leave_request,
+    create_leave_request,
+    decide_leave_request,
+)
 from .test_requests import MONDAY, WEDNESDAY
 
 TEAM_URL = "/api/team/leave-requests"
@@ -134,6 +139,19 @@ class DecisionTests(ReviewTestCase):
             self.assertIn("comment", response.json())
         self.assert_still_pending(self.alice_request)
 
+    def test_approval_comment_limit(self):  # optional, but still max 500 characters
+        response = self.decide("approve", comment="x" * 501)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("comment", response.json())
+        self.assert_still_pending(self.alice_request)
+
+    def test_cancelled_request_cannot_be_decided(self):  # R8
+        LeaveRequest.objects.filter(pk=self.alice_request.pk).update(status="CANCELLED")
+        for action, body in (("approve", {}), ("reject", {"comment": "No"})):
+            response = self.decide(action, **body)
+            self.assertEqual(response.status_code, 409, action)
+            self.assertEqual(response.json(), {"detail": "This request has already been cancelled."})
+
     def test_employee_cannot_decide_own_request(self):  # A5
         self.client.force_login(self.alice)
         self.assertEqual(self.decide("approve").status_code, 403)
@@ -201,3 +219,30 @@ class SimultaneousDecisionTests(TransactionTestCase):
         leave_request.refresh_from_db()
         self.assertEqual(leave_request.status, "APPROVED")
         self.assertEqual(LeaveRequestEvent.objects.filter(request=leave_request).count(), 2)
+
+    def test_cancel_and_approve_at_once(self):
+        maya = User.objects.create_user("maya2@example.test", role=User.Role.MANAGER)
+        alice = User.objects.create_user("alice2@example.test", manager=maya)
+        leave_request = make_request(alice)
+        outcomes = []
+
+        def cancel():  # the employee cancels while the manager's approval is being saved
+            try:
+                cancel_leave_request(leave_request.id, employee=alice)
+                outcomes.append("saved")
+            except RequestNotPending as error:
+                outcomes.append(str(error.detail))
+            finally:
+                connection.close()
+
+        second = Thread(target=cancel)
+        with transaction.atomic():
+            decide_leave_request(leave_request.id, manager=maya, new_status="APPROVED", comment="")
+            second.start()
+            second.join(timeout=0.5)
+            self.assertTrue(second.is_alive())  # waiting for the row lock
+        second.join(timeout=10)
+
+        self.assertEqual(outcomes, ["This request has already been approved."])
+        leave_request.refresh_from_db()
+        self.assertEqual(leave_request.status, "APPROVED")

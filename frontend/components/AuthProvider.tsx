@@ -29,22 +29,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadUser = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setUser(await fetchCurrentUser());
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // Ask the server who is signed in. State is only set in the callbacks, once the answer arrives.
+  const loadUser = useCallback(
+    () =>
+      fetchCurrentUser()
+        .then((current) => {
+          setUser(current);
+          setError(null);
+        })
+        .catch((err) => {
+          setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+        })
+        .finally(() => setLoading(false)),
+    [],
+  );
 
   // The session cookie is HttpOnly, so JavaScript can't read it: ask the API on first load.
   useEffect(() => {
     void loadUser();
   }, [loadUser]);
+
+  // "Try again" after a failed first load.
+  function retry() {
+    setLoading(true);
+    setError(null);
+    void loadUser();
+  }
 
   async function login(email: string, password: string) {
     const signedIn = await api<User>("/auth/login", { method: "POST", body: { email, password } });
@@ -66,7 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, error, retry: loadUser, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, error, retry, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

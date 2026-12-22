@@ -4,13 +4,17 @@
 """
 
 from datetime import date, timedelta
+from threading import Thread
 from unittest.mock import patch
 
-from django.test import TestCase
+from django.db import connection, transaction
+from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
+from rest_framework.exceptions import ValidationError
 from rest_framework.test import APIClient
 
 from .models import LeaveRequest, LeaveRequestEvent, User, count_working_days
+from .services import create_leave_request
 
 TODAY = date(2030, 6, 12)  # a Wednesday
 MON = date(2030, 6, 17)  # the following Monday
@@ -285,12 +289,39 @@ class BalanceYearTests(RulesTestCase):
 class ServiceLayerTests(RulesTestCase):
     def test_service_validates_even_without_the_api(self):
         """Rules live in the service, so any caller (admin action, script) is checked too."""
-        from rest_framework.exceptions import ValidationError
-
-        from .services import create_leave_request
-
         with self.assertRaises(ValidationError):
             create_leave_request(
                 self.eve, leave_type="ANNUAL", start_date=TODAY - timedelta(days=1), end_date=TODAY
             )
         self.assertEqual(LeaveRequestEvent.objects.count(), 0)
+
+
+class SimultaneousSubmissionTests(TransactionTestCase):
+    """TransactionTestCase really commits, so two connections can compete for the employee row."""
+
+    def test_second_identical_submission_waits_and_is_refused(self):
+        from .test_requests import MONDAY, WEDNESDAY  # next year: always in the future
+
+        eve = User.objects.create_user("eve@example.test")
+        dates = {"leave_type": "ANNUAL", "start_date": MONDAY, "end_date": WEDNESDAY}
+        outcomes = []
+
+        def submit_again():  # a double click, arriving while the first submission is being saved
+            try:
+                create_leave_request(eve, **dates)
+                outcomes.append("saved")
+            except ValidationError as error:
+                outcomes.append(list(error.detail))
+            finally:
+                connection.close()
+
+        second = Thread(target=submit_again)
+        with transaction.atomic():
+            create_leave_request(eve, **dates)
+            second.start()
+            second.join(timeout=0.5)
+            self.assertTrue(second.is_alive())  # waiting for the employee lock
+        second.join(timeout=10)
+
+        self.assertEqual(outcomes, [["start_date"]])  # R5: overlaps the first one
+        self.assertEqual(LeaveRequest.objects.filter(employee=eve).count(), 1)
