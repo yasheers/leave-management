@@ -2,7 +2,7 @@
 
 A web application where employees request time off, managers approve or reject requests, and employees can return later to see the saved outcome and its history.
 
-> **Status (22 Dec 2026): complete for submission.** An employee can request leave, their manager can approve or reject it, and the employee can return later to see the saved outcome and its history. All planned rules (§1.4) are enforced in the backend, 90 automated backend tests pass, the frontend type check and lint pass, and a clean clone following only §4 was verified. See §6 for the QA record and §7 for limitations.
+> **Status (22 Dec 2026): complete for submission.** An employee can request leave, their manager can approve or reject it, and the employee can return later to see the saved outcome and its history. All planned rules (§1.4) are enforced in the backend, 91 automated backend tests pass, the frontend type check and lint pass, and a clean clone following only §4 was verified. See §6 for the QA record and §7 for limitations.
 
 **Quick links:** [Task board](https://github.com/users/yasheers/projects/1) · [Issues](https://github.com/yasheers/leave-management/issues) · [Commit history](https://github.com/yasheers/leave-management/commits/main) · [Pull request #22](https://github.com/yasheers/leave-management/pull/22) · [Final QA screenshots (PDF)](docs/evidence/2026-12-22-final-qa-screenshots.pdf)
 
@@ -207,7 +207,7 @@ _Changes made after the initial plan was committed. Section 1.1–1.9 above is u
 
 - **Task board:** [Leave Management delivery](https://github.com/users/yasheers/projects/1) — columns *Ideas / Not implemented*, *Todo*, *In progress*, *Done*. Ideas that were considered but not built are kept in the first column (#14–#21).
 - **Issues:** #1–#13 are the ordered delivery tasks (each with outcome, completion check and dependencies); #14–#21 are ideas.
-- **Initial plan evidence:** `docs/evidence/2026-12-21-initial-board.png` (board before implementation, ideas column filled) and the commit history showing the plan committed before any code.
+- **Initial plan evidence:** the plan was committed on 20 Dec 2026 ("Expand README with project details and planning"), and all 13 delivery issues and 8 idea issues were created before the first code commit on 21 Dec 2026 ("set up"); GitHub shows each issue's creation time.
 - **Progress evidence:** the board history on GitHub, the dated README checkpoint commits (decision log and QA updated during delivery), and the board screenshot in the final QA PDF.
 - **Final QA evidence:** [`docs/evidence/2026-12-22-final-qa-screenshots.pdf`](docs/evidence/2026-12-22-final-qa-screenshots.pdf) — 12 captioned screenshots of the full cross-role journey, the allowance rule, a second manager seeing nothing, the board, and the test run.
 - **Pull request:** [#22](https://github.com/yasheers/leave-management/pull/22) — issue #9 built on branch `feature/leave-rules`; description lists rules, defects fixed, tests and manual steps, with screenshots; self-reviewed with a line comment, then merged into `main`. `Closes #9` closed the issue and moved it to Done.
@@ -267,7 +267,7 @@ Seeded requests are dated a few weeks after the day the database is first create
 Run these while the stack is running (in a second terminal).
 
 ```bash
-# Backend (90 tests). The code is copied into the image, so rebuild after changing it.
+# Backend (91 tests). The code is copied into the image, so rebuild after changing it.
 docker compose up --build -d backend
 docker compose exec backend python manage.py test core
 
@@ -417,7 +417,7 @@ _Every check below was executed (dates 21–22 Dec 2026). Evidence: automated te
 
 **Not tested:** other browsers than Chrome/Edge on Windows; macOS/Linux hosts; very slow networks beyond the dev-tools Slow 3G check; real email delivery (not built).
 
-Backend automated tests at submission: **90 passing** (`docker compose exec backend python manage.py test core`). Frontend: `npm run check` passing.
+Backend automated tests at submission: **91 passing** (`docker compose exec backend python manage.py test core`). Frontend: `npm run check` passing.
 
 ### Defects, fixes and retests
 
@@ -496,7 +496,7 @@ Backend automated tests at submission: **90 passing** (`docker compose exec back
 |---|---|
 | Sign-in, sessions, role-based pages | Working, verified (tests + manual) |
 | Request, approve/reject, cancel, history | Working, verified end to end (tests, API smoke test, browser, screenshots) |
-| Rules R1–R13, A1–A6, simultaneous actions | Working, verified (90 backend tests) |
+| Rules R1–R13, A1–A6, simultaneous actions | Working, verified (91 backend tests) |
 | Docker setup from a clean clone | Working, verified (QA-69) |
 | Accessibility | Working for keyboard and Narrator on Chrome/Edge; no automated scan |
 | Notifications, sick leave, half days, holidays, managers' own leave | Not built (ideas column) |
