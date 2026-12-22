@@ -2,9 +2,9 @@
 
 A web application where employees request time off, managers approve or reject requests, and employees can return later to see the saved outcome and its history.
 
-> **Status (2026-12-21, late):** in progress. **The core end-to-end workflow works:** an employee submits a request, their manager approves or rejects it, and the employee sees the saved outcome and history. Done: #1–#7. Next: access-rule audit (#8), stricter business rules on a branch + pull request (#9), automated tests (#10), UX polish (#11), QA pass (#12), final README and clean-checkout check (#13). Sections 4–8 are updated at checkpoints during delivery.
+> **Status (2026-12-22):** in progress. **The core end-to-end workflow works and all business rules are enforced.** Done: #1–#9 (#9 delivered on branch `feature/leave-rules` via [pull request #22](https://github.com/yasheers/leave-management/pull/22)). In progress: test gap review (#10) and UX/accessibility polish (#11). Next: QA pass (#12), final README and clean-checkout check (#13). Sections 4–8 are updated at checkpoints during delivery.
 
-**Quick links:** [Task board](https://github.com/users/yasheers/projects/1) · [Issues](https://github.com/yasheers/leave-management/issues) · [Commit history](https://github.com/yasheers/leave-management/commits/main) · Pull request: _added with #9_
+**Quick links:** [Task board](https://github.com/users/yasheers/projects/1) · [Issues](https://github.com/yasheers/leave-management/issues) · [Commit history](https://github.com/yasheers/leave-management/commits/main) · Pull request: [#22 — business rules (#9)](https://github.com/yasheers/leave-management/pull/22)
 
 ---
 
@@ -157,6 +157,8 @@ _Changes made after the initial plan was committed. Section 1.1–1.9 above is u
 | 2026-12-21 | #6 shipped create/list/detail/balance with R1, R4 and R7 only; past dates (R2), same-year (R3), overlap (R5), allowance (R6), cancel (R9) and approval re-check (R12) moved together into #9 | Keeps #6 small and gives #9 a meaningful, self-contained change for the branch + pull request |
 | 2026-12-21 | Simultaneous-decision protection (Q14) delivered in #7 rather than #9 | The approve/reject service was being written in #7; locking belongs in the same function |
 | 2026-12-21 | Balance year: after testing in December, a year switcher (this year / next year) for the employee balance is added to #9 | Seed and real requests made in December are often for January; showing only the current year confused the employee view |
+| 2026-12-22 | #8 delivered as an audit (one table-driven access test) rather than new code | #6 and #7 already scoped every query; the audit proved it and found no access bug |
+| 2026-12-22 | R1 and R4 moved from the serializer into the service layer with R2–R6 in #9 | All request rules in one place, so scripts and admin actions are checked the same way as the API |
 
 ---
 
@@ -183,6 +185,12 @@ _Changes made after the initial plan was committed. Section 1.1–1.9 above is u
 | 2026-12-21 | Every request query is scoped through one helper, `visible_requests()` (the owner, or the owner's manager) | List, detail and actions cannot disagree about who may see what (A2–A4) | Employees and managers only ever see what they are entitled to | `test_review.py`; Omar gets 404 on Alice's request |
 | 2026-12-21 | The first decision wins: the row is locked while deciding, and later attempts get 409 with the existing outcome | Two tabs or a double click must not overwrite a final decision (Q9, Q14) | The manager sees "This request has already been approved." and the page reloads the real status | `SimultaneousDecisionTests` (fails if the lock is removed); curl: second approval returns 409 |
 | 2026-12-21 | Managers see the employee's balance for the year the leave starts in, not the current year | Balances are per calendar year (Q5), and requests made in December are often for January | The manager decides using the allowance the leave will actually use | `ManagerDetailTests`; browser as Maya |
+| 2026-12-22 | Access rules are verified by one table-driven test that every new endpoint must join | Shows every role × endpoint at a glance and fails loudly when a route is added without access rules | None directly; prevents data leaks between users and teams | `core/test_access_matrix.py`; confirmed it fails when access checks are deliberately broken |
+| 2026-12-22 | All request rules (R1–R6) are checked in one service function, not in the serializer | One place to read, test and explain; scripts and admin actions get the same checks as the API | Same clear message wherever a request comes from | `core/test_rules.py`; `ServiceLayerTests` calls the service directly |
+| 2026-12-22 | Creating a request locks the employee's row | Two submissions at the same moment could otherwise both pass the overlap and allowance checks | Employees can't double-book by submitting twice quickly | Code review; same locking pattern as Q14 |
+| 2026-12-22 | R12 returns 409 and leaves the request pending | Like a second decision, it is a change in state, not bad input; the manager can still reject | The manager sees how many days are left and decides again | `ApprovalAllowanceTests`; browser check by lowering the allowance |
+| 2026-12-22 | Balance can be viewed for this year and next only (`?year=`, otherwise 400) | R2 and R3 mean leave can only be booked in those two years | Year switcher on My requests; the form shows the balance for the start date's year | `BalanceYearTests`; browser |
+| 2026-12-22 | Confirmation dialogs without fields start with focus on the safe button ("Keep request") | A stray Enter must not trigger an action that can't be undone | Safer keyboard use | Browser check of initial focus |
 | 2026-12-21 | Approve and reject use an accessible confirmation dialog (focus moves in and is trapped, Esc/Cancel close it, focus returns) | Decisions are final (Q9), so they need a deliberate confirmation that keyboard users can complete | Fewer accidental decisions; usable without a mouse | Browser and manual keyboard checks |
 
 ---
@@ -193,7 +201,7 @@ _Changes made after the initial plan was committed. Section 1.1–1.9 above is u
 - **Issues:** #1–#13 are the ordered delivery tasks (each with outcome, completion check and dependencies); #14–#21 are ideas.
 - **Initial plan evidence:** `docs/evidence/2026-12-21-initial-board.png` (board before implementation) and the commit history showing the plan committed before any code.
 - **Progress evidence:** further dated board screenshots in `docs/evidence/`.
-- **Pull request:** _added with #9_.
+- **Pull request:** [#22](https://github.com/yasheers/leave-management/pull/22) — issue #9 built on branch `feature/leave-rules`; description lists rules, defects fixed, tests and manual steps, with screenshots; self-reviewed with a line comment, then merged into `main`. `Closes #9` closed the issue and moved it to Done.
 
 ---
 
@@ -258,21 +266,47 @@ _Updated as rules ship. Rule IDs refer to section 1.4._
 | A3 Managers list and view only their direct reports' requests | Implemented (#7) |
 | A4 Requests a user may not see return 404 | Implemented (#6, #7) |
 | A5 Employees cannot use manager actions (403) | Implemented (#7) |
-| A6 Identity and role come from the server session | Implemented (#5); full matrix audit in #8 |
+| A6 Identity and role come from the server session | Implemented (#5); verified by the access matrix (#8) |
 | R1 End date ≥ start date | Implemented — API validation (#6) + database constraint (#3) |
-| R2 Start date not in the past | Planned (#9) |
-| R3 Start and end in the same calendar year | Planned (#9) |
+| R2 Start date not in the past | Implemented (#9); date picker also starts at today |
+| R3 Start and end in the same calendar year | Implemented (#9) |
 | R4 At least one working day | Implemented (#6) |
-| R5 No overlap with own pending/approved requests | Planned (#9) |
-| R6 Annual leave within allowance (pending reserves balance) | Planned (#9) — balance is displayed but not yet enforced |
+| R5 No overlap with own pending/approved requests | Implemented (#9); inclusive dates; rejected/cancelled don't block |
+| R6 Annual leave within allowance (pending reserves balance) | Implemented (#9); form warns before submitting |
 | R7 Reason optional, max 500 characters | Implemented (#6) |
-| R8 Only Pending → Approved / Rejected / Cancelled | Implemented for approve/reject (#7); cancel in #9 |
-| R9 Employee can cancel own pending request | Planned (#9) |
+| R8 Only Pending → Approved / Rejected / Cancelled | Implemented (#7, #9); otherwise 409 |
+| R9 Employee can cancel own pending request | Implemented (#9); manager 403, others 404 |
 | R10 Only the employee's manager decides, only while pending | Implemented (#7); otherwise 409 |
 | R11 Rejection requires a comment | Implemented (#7) |
-| R12 Balance re-checked at approval | Planned (#9) |
-| R13 Every state change recorded | Implemented (#6 create, #7 decisions) |
+| R12 Balance re-checked at approval | Implemented (#9); 409, request stays pending |
+| R13 Every state change recorded | Implemented (#6 create, #7 decisions, #9 cancel) |
 | Q14 Simultaneous decisions: first one wins | Implemented (#7) |
+
+### Access matrix
+
+Every cell is checked by `core/test_access_matrix.py` (each call rolled back so cells can't affect each other; every response is also scanned for names or emails the user shouldn't see; the test fails if a route is added without a row).
+
+| Endpoint | Anonymous | Employee (own) | Employee (other's) | Manager (own team) | Manager (other team) |
+|---|---|---|---|---|---|
+| `GET /api/health` | 200 | 200 | 200 | 200 | 200 |
+| `GET /api/auth/csrf` | 200 | 200 | 200 | 200 | 200 |
+| `POST /api/auth/login` | 200 / 400 ¹ | 200 / 400 ¹ | 200 / 400 ¹ | 200 / 400 ¹ | 200 / 400 ¹ |
+| `POST /api/auth/logout` | 403 | 204 | 204 | 204 | 204 |
+| `GET /api/auth/me` | 403 | 200 | 200 | 200 | 200 |
+| `GET /api/me/balance?year=` | 403 | 200 (own only) | 200 (own only) | 200 (own only) | 200 (own only) |
+| `GET /api/leave-requests` | 403 | 200 (own only) | 200 (own only) | 200 (empty) ² | 200 (empty) ² |
+| `POST /api/leave-requests` | 403 | 201 | 201 | 403 | 403 |
+| `GET /api/leave-requests/<id>` | 403 | 200 | 404 | 200 | 404 |
+| `PATCH/PUT/DELETE /api/leave-requests/<id>` | 403 | 405 | 405 | 405 | 405 |
+| `POST /api/leave-requests/<id>/approve` | 403 | 403 | 404 | 200 (409 if decided or over allowance) | 404 |
+| `POST /api/leave-requests/<id>/reject` | 403 | 403 | 404 | 200 (400 no comment, 409 if decided) | 404 |
+| `POST /api/leave-requests/<id>/cancel` | 403 | 200 (409 if not pending) | 404 | 403 | 404 |
+| `GET /api/team/leave-requests?status=pending\|decided` | 403 | 403 | 403 | 200 (direct reports only) | 200 (direct reports only) |
+
+¹ 200 with correct credentials, 400 "Incorrect email or password." otherwise; 403 without a CSRF token.
+² Managers do not request leave in this version (Q12).
+"Own" / "other's" applies only to endpoints about one request; for the rest both columns are the same.
+
 
 ---
 
@@ -325,7 +359,23 @@ _Executed checks so far. The full scenario table is completed in #12._
 | QA-41 | Dialog open with a comment typed | `docker compose stop backend`, confirm; then start backend and retry | Error shown, comment kept; retry succeeds | As expected | Pass |
 | QA-42 | Phone width | Dialog and review tables | Usable, no overlap | As expected | Pass |
 
-Backend automated tests at this checkpoint: **44 passing** (`docker compose exec backend python manage.py test core`).
+| QA-43 | All endpoints, six users | Automated access matrix (`test_access_matrix.py`) | Exact status code per cell; no leaked names/emails | All cells pass; test fails when access code is deliberately broken (6 and 12 failures) | Pass |
+| QA-44 | Alice signed in | `?employee=<Chloe>` on list and balance; body with `employee`, `status`, `working_days`, `decided_by`, `role` on create | Ignored: own data only; saved as Alice, Pending, server-counted days | As expected | Pass |
+| QA-45 | Any signed-in user | `PATCH`/`PUT`/`DELETE` a request | 405 — requests can't be edited | 405 | Pass |
+| QA-46 | Alice signed in, then deactivated | Call `/api/auth/me` | 403 immediately | 403 | Pass |
+| QA-47 | Alice, New request | Start 21 Dec 2026 (yesterday) | "Start date can't be in the past." under Start date; picker starts at today | As expected | Pass |
+| QA-48 | Alice, New request | 30 Dec 2026 – 4 Jan 2027 | "Requests can't span two calendar years…" under End date | As expected | Pass |
+| QA-49 | Alice has approved leave 4–6 Jan 2027 | Request 5 Jan 2027 | "These dates overlap your approved request for 4 Jan 2027 – 6 Jan 2027." under Start date | As expected | Pass |
+| QA-50 | Alice has 10 days left in 2027 | Annual 1–15 Mar 2027 (11 days); then switch to Unpaid | Warning before submit; error stating 10 days left; unpaid shows no allowance message | As expected | Pass |
+| QA-51 | Alice, pending request | Cancel using keyboard only | Dialog opens on "Keep request"; Esc returns focus; after confirming: banner, status Cancelled, history entry | As expected | Pass |
+| QA-52 | Request already cancelled | Cancel again (API) | 409 "This request has already been cancelled." | 409 | Pass |
+| QA-53 | Same request open as Alice and as Maya | Maya approves, then Alice cancels | Alice sees "This request has already been approved."; page shows Approved | As expected | Pass |
+| QA-54 | Alice's allowance lowered after submitting 5 days | Maya approves | 409 with days-left message; request stays Pending | As expected (allowance restored afterwards) | Pass |
+| QA-55 | Alice signed in | Switch balance year; submit 2 days in 2027 | 2027 pending +2, remaining −2; 2026 unchanged | As expected | Pass |
+| QA-56 | Any | ~200-year date range (API) | 400, not 500 | 400 (`test_huge_range_gives_400_not_500`) | Pass |
+| QA-57 | Phone width | Year switcher and form warning | No overlap | As expected | Pass |
+
+Backend automated tests at this checkpoint: **84 passing** (`docker compose exec backend python manage.py test core`).
 
 ### Defects, fixes and retests
 
@@ -334,8 +384,9 @@ Backend automated tests at this checkpoint: **44 passing** (`docker compose exec
 | D1 | Docker Desktop install failed: Windows "Virtual Machine Platform" not enabled | `wsl --install` in admin PowerShell, restart, reinstall | `docker --version` works |
 | D2 | Repository inside OneDrive (sync/file locks, space in user path) | Re-cloned to `C:\dev\leave-management` | Docker build and run work |
 | D3 | Project notes said only the frontend needs a rebuild; backend code is also copied into its image, so tests could run stale code | Notes updated: rebuild backend before running tests | Tests reflect latest code |
-| D4 | Employee balance showed the current year (2026) while the seeded requests are in January 2027, so Alice appeared to have used nothing | Explanatory note added under the balance (#6); year switcher planned in #9 | Open — retest in #9 |
-| D5 | A date range of roughly 125+ years overflows the `working_days` column and the API returns 500 | Will be prevented by R3 (same calendar year) in #9, with a test | Open — retest in #9 |
+| D4 | Employee balance showed the current year (2026) while the seeded requests are in January 2027, so Alice appeared to have used nothing | Year switcher (this year / next year) on My requests; `?year=` on the balance API (#9) | Retested: 2026 shows 20/20, 2027 shows 10 left — **Closed** |
+| D5 | A date range of roughly 125+ years overflows the `working_days` column and the API returns 500 | R3 (same calendar year) is checked before days are counted (#9) | Regression test returns 400 — **Closed** |
+| D6 | The cancel confirmation dialog first focused the destructive "Cancel request" button, so a stray Enter would cancel | Dialogs without fields now start on the safe button ("Keep request") (#9) | Browser recheck: focus starts on "Keep request" — **Closed** |
 
 ---
 
@@ -347,7 +398,10 @@ _Updated during delivery; final list in #13._
 - The backend runs Django's development server inside the container (suitable for local review, not production).
 - No sign-in rate limiting.
 - Managers cannot request their own leave (no second-level approver) — recorded as idea #20.
-- Until #9: past dates, overlapping requests and requests beyond the allowance are still accepted, and a manager can approve beyond the allowance (R12).
+- Rules apply to new requests and decisions; data created before a rule existed (or changed directly in the database) is not re-validated.
+- Employees cannot cancel leave once it is approved (Q10) — recorded as idea #18.
+- Django admin is reachable at http://localhost:8000/admin/ (staff only; no seeded user is staff).
+- Port 8000 is published, so the API can also be called directly without Next.js; the same session and CSRF rules apply.
 
 ---
 
@@ -362,5 +416,6 @@ _Updated at the end of delivery._
 | 2026-12-21 | Docker/WSL installation and environment fixes | ~1 h |
 | 2026-12-21 | #2–#5 implementation, testing and commits | _to be completed_ |
 | 2026-12-21 | #6 employee requests and #7 manager review, including manual checks | ~2 h |
+| 2026-12-22 | #8 access audit, #9 business rules, pull request #22 and manual checks | _to be completed_ |
 
 **AI tools:** Claude (chat) for planning, issue breakdown, the Docker skeleton, data model and seed (tested against PostgreSQL before use), and per-issue prompts; Claude Code in VS Code for implementing #5 onward and running tests and curl checks. **My checks:** reviewed each diff before accepting, ran Docker and the test suite locally, carried out the manual browser checks above, and made every commit.
